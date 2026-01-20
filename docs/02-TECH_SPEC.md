@@ -35,77 +35,153 @@
 
 | 類別 | 技術 | 版本 | 選擇原因 |
 |------|------|------|----------|
-| 程式語言 | [例如：TypeScript] | [版本] | [原因] |
-| 前端框架 | [例如：React] | [版本] | [原因] |
-| 後端框架 | [例如：Node.js + Express] | [版本] | [原因] |
-| 資料庫 | [例如：PostgreSQL] | [版本] | [原因] |
-| 快取 | [例如：Redis] | [版本] | [原因] |
-| 部署平台 | [例如：AWS / Vercel] | - | [原因] |
+| 程式語言 | C# | 12 | [原因] |
+| 後端框架 | ASP.NET Core | 8.0 | [原因] |
+| ORM | Entity Framework Core | 8.0 | [原因] |
+| 資料庫 | [SQL Server / PostgreSQL] | [版本] | [原因] |
+| 快取 | [Redis / MemoryCache] | [版本] | [原因] |
+| 部署平台 | [Azure / AWS / Docker] | - | [原因] |
 
 ### 2.2 開發工具
 
 | 工具 | 用途 |
 |------|------|
+| IDE | Visual Studio 2022 / Rider / VS Code |
 | 版本控制 | Git |
-| 套件管理 | [npm / yarn / pnpm] |
-| 測試框架 | [Jest / Vitest / Pytest] |
-| Linter | [ESLint / Prettier] |
-| CI/CD | [GitHub Actions / GitLab CI] |
+| 套件管理 | NuGet |
+| 測試框架 | xUnit + NSubstitute + FluentAssertions |
+| 程式碼分析 | .NET Analyzers / SonarQube |
+| CI/CD | GitHub Actions / Azure DevOps |
+
+### 2.3 常用 NuGet 套件
+
+| 套件 | 用途 |
+|------|------|
+| MediatR | CQRS / Mediator Pattern |
+| FluentValidation | 輸入驗證 |
+| AutoMapper | DTO 對應 |
+| Serilog | 結構化日誌 |
+| Polly | 重試與斷路器 |
+| Swashbuckle | Swagger / OpenAPI |
 
 ---
 
 ## 3. 系統架構
 
-### 3.1 架構圖
+### 3.1 架構圖 (Clean Architecture)
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │                         Client                               │
-│  ┌─────────────┐                                            │
-│  │   Browser   │                                            │
-│  └──────┬──────┘                                            │
+│  ┌─────────────┐    ┌─────────────┐                        │
+│  │   Browser   │    │ Mobile App  │                        │
+│  └──────┬──────┘    └──────┬──────┘                        │
+└─────────┼──────────────────┼────────────────────────────────┘
+          │ HTTPS            │
+          └────────┬─────────┘
+                   ▼
+┌─────────────────────────────────────────────────────────────┐
+│                    Presentation Layer                        │
+│  ┌─────────────────────────────────────────────────────┐   │
+│  │              ASP.NET Core Web API                    │   │
+│  │         (Controllers / Middleware / Filters)         │   │
+│  └──────────────────────────┬──────────────────────────┘   │
+└─────────────────────────────┼───────────────────────────────┘
+                              ▼
+┌─────────────────────────────────────────────────────────────┐
+│                    Application Layer                         │
+│  ┌─────────────┐    ┌─────────────┐    ┌─────────────┐     │
+│  │  Services   │    │   DTOs      │    │ Validators  │     │
+│  │  (MediatR)  │    │             │    │(FluentValid)│     │
+│  └──────┬──────┘    └─────────────┘    └─────────────┘     │
 └─────────┼───────────────────────────────────────────────────┘
-          │ HTTPS
           ▼
 ┌─────────────────────────────────────────────────────────────┐
-│                      Application Layer                       │
+│                      Domain Layer                            │
 │  ┌─────────────┐    ┌─────────────┐    ┌─────────────┐     │
-│  │   Frontend  │───▶│   API       │───▶│   Service   │     │
-│  │   (React)   │    │   Gateway   │    │   Layer     │     │
-│  └─────────────┘    └─────────────┘    └──────┬──────┘     │
-└────────────────────────────────────────────────┼────────────┘
-                                                 │
-┌────────────────────────────────────────────────┼────────────┐
-│                       Data Layer               │            │
-│  ┌─────────────┐    ┌─────────────┐           │            │
-│  │  Database   │◀───│   Cache     │◀──────────┘            │
-│  │ (PostgreSQL)│    │  (Redis)    │                        │
-│  └─────────────┘    └─────────────┘                        │
+│  │  Entities   │    │Value Objects│    │  Exceptions │     │
+│  └─────────────┘    └─────────────┘    └─────────────┘     │
+└─────────────────────────────────────────────────────────────┘
+          ▲
+┌─────────┴───────────────────────────────────────────────────┐
+│                   Infrastructure Layer                       │
+│  ┌─────────────┐    ┌─────────────┐    ┌─────────────┐     │
+│  │  EF Core    │    │   Redis     │    │  External   │     │
+│  │ (DbContext) │    │   Cache     │    │   APIs      │     │
+│  └──────┬──────┘    └─────────────┘    └─────────────┘     │
+└─────────┼───────────────────────────────────────────────────┘
+          ▼
+┌─────────────────────────────────────────────────────────────┐
+│                      Database                                │
+│  ┌─────────────────────────────────────────────────────┐   │
+│  │              SQL Server / PostgreSQL                 │   │
+│  └─────────────────────────────────────────────────────┘   │
 └─────────────────────────────────────────────────────────────┘
 ```
 
 ### 3.2 目錄結構
 
 ```
-project-root/
+MySolution/
 ├── CLAUDE.md
 ├── docs/
 │   ├── 01-PRD.md
 │   ├── 02-TECH_SPEC.md
 │   ├── 03-TEST_CASES.md
 │   ├── 04-API_SPEC.md
+│   ├── TECH_GUIDELINES.md
 │   ├── ADR/
 │   └── CHANGELOG.md
 ├── src/
-│   ├── components/      # UI 元件
-│   ├── pages/           # 頁面
-│   ├── services/        # 業務邏輯
-│   ├── utils/           # 工具函數
-│   ├── types/           # 型別定義
-│   └── __tests__/       # 測試檔案
-├── public/
-├── package.json
-└── tsconfig.json
+│   ├── MyApp.Api/                        # Presentation Layer
+│   │   ├── Controllers/
+│   │   │   └── UsersController.cs
+│   │   ├── Middleware/
+│   │   │   └── ExceptionHandlingMiddleware.cs
+│   │   ├── Filters/
+│   │   ├── Program.cs
+│   │   ├── appsettings.json
+│   │   └── MyApp.Api.csproj
+│   ├── MyApp.Application/                # Application Layer
+│   │   ├── Common/
+│   │   │   ├── Interfaces/
+│   │   │   └── Behaviors/
+│   │   ├── Users/
+│   │   │   ├── Commands/
+│   │   │   │   ├── CreateUser/
+│   │   │   │   │   ├── CreateUserCommand.cs
+│   │   │   │   │   ├── CreateUserCommandHandler.cs
+│   │   │   │   │   └── CreateUserCommandValidator.cs
+│   │   │   └── Queries/
+│   │   │       └── GetUserById/
+│   │   ├── DTOs/
+│   │   └── MyApp.Application.csproj
+│   ├── MyApp.Domain/                     # Domain Layer
+│   │   ├── Entities/
+│   │   │   └── User.cs
+│   │   ├── ValueObjects/
+│   │   ├── Enums/
+│   │   ├── Exceptions/
+│   │   │   └── DomainException.cs
+│   │   └── MyApp.Domain.csproj
+│   └── MyApp.Infrastructure/             # Infrastructure Layer
+│       ├── Data/
+│       │   ├── AppDbContext.cs
+│       │   ├── Configurations/
+│       │   │   └── UserConfiguration.cs
+│       │   └── Repositories/
+│       │       └── UserRepository.cs
+│       ├── Services/
+│       │   └── EmailService.cs
+│       └── MyApp.Infrastructure.csproj
+├── tests/
+│   ├── MyApp.UnitTests/
+│   │   ├── Application/
+│   │   └── Domain/
+│   ├── MyApp.IntegrationTests/
+│   │   └── Controllers/
+│   └── MyApp.E2ETests/
+└── MySolution.sln
 ```
 
 ---
@@ -199,14 +275,41 @@ project-root/
 
 | 環境 | 用途 | URL |
 |------|------|-----|
-| Development | 本地開發 | localhost:3000 |
+| Development | 本地開發 | https://localhost:5001 |
 | Staging | 測試環境 | [URL] |
 | Production | 正式環境 | [URL] |
 
 ### 8.2 CI/CD 流程
 
 ```
-Code Push → Lint/Test → Build → Deploy to Staging → Manual Approval → Deploy to Production
+Code Push → dotnet build → dotnet test → Docker Build → Deploy to Staging → Manual Approval → Deploy to Production
+```
+
+### 8.3 Docker 配置
+
+```dockerfile
+# Dockerfile
+FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS base
+WORKDIR /app
+EXPOSE 8080
+
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+COPY ["src/MyApp.Api/MyApp.Api.csproj", "MyApp.Api/"]
+COPY ["src/MyApp.Application/MyApp.Application.csproj", "MyApp.Application/"]
+COPY ["src/MyApp.Domain/MyApp.Domain.csproj", "MyApp.Domain/"]
+COPY ["src/MyApp.Infrastructure/MyApp.Infrastructure.csproj", "MyApp.Infrastructure/"]
+RUN dotnet restore "MyApp.Api/MyApp.Api.csproj"
+COPY src/ .
+RUN dotnet build "MyApp.Api/MyApp.Api.csproj" -c Release -o /app/build
+
+FROM build AS publish
+RUN dotnet publish "MyApp.Api/MyApp.Api.csproj" -c Release -o /app/publish
+
+FROM base AS final
+WORKDIR /app
+COPY --from=publish /app/publish .
+ENTRYPOINT ["dotnet", "MyApp.Api.dll"]
 ```
 
 ---
@@ -220,8 +323,20 @@ Code Push → Lint/Test → Build → Deploy to Staging → Manual Approval → 
 - [ ] 資源使用率
 
 ### 9.2 日誌策略
-- 日誌等級：DEBUG, INFO, WARN, ERROR
+- 日誌框架：Serilog
+- 日誌等級：Trace, Debug, Information, Warning, Error, Critical
+- 日誌輸出：Console (開發)、File (Staging)、Application Insights / Seq (Production)
 - 日誌保留期限：[天數]
+
+```csharp
+// Program.cs - Serilog 配置範例
+Log.Logger = new LoggerConfiguration()
+    .MinimumLevel.Override("Microsoft", LogEventLevel.Information)
+    .Enrich.FromLogContext()
+    .WriteTo.Console()
+    .WriteTo.File("logs/log-.txt", rollingInterval: RollingInterval.Day)
+    .CreateLogger();
+```
 
 ---
 

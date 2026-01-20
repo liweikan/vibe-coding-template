@@ -1,12 +1,13 @@
 # 技術指南 (Tech Guidelines)
 
-> 跨專案通用的開發規範，適用於所有專案。
+> 跨專案通用的開發規範，適用於所有 C# / .NET Core 專案。
 
 ## 文件資訊
 
 | 項目 | 內容 |
 |------|------|
 | 版本 | v1.0 |
+| 技術棧 | C# / .NET Core |
 | 建立日期 | [填入] |
 | 最後更新 | [填入] |
 
@@ -18,76 +19,166 @@
 
 | 類型 | 規範 | 範例 |
 |------|------|------|
-| 變數 | camelCase | `userName`, `isActive` |
-| 常數 | UPPER_SNAKE_CASE | `MAX_RETRY_COUNT`, `API_BASE_URL` |
-| 函數 | camelCase，動詞開頭 | `getUserById()`, `calculateTotal()` |
-| 類別 | PascalCase | `UserService`, `OrderRepository` |
-| 介面 | PascalCase，I 前綴（可選） | `IUserRepository`, `UserRepository` |
-| 檔案（元件） | PascalCase | `UserProfile.tsx`, `OrderList.vue` |
-| 檔案（工具） | camelCase 或 kebab-case | `dateUtils.ts`, `date-utils.ts` |
-| CSS 類別 | kebab-case | `user-profile`, `nav-item--active` |
+| Namespace | PascalCase | `MyApp.Services`, `MyApp.Data.Repositories` |
+| Class | PascalCase | `UserService`, `OrderRepository` |
+| Interface | I + PascalCase | `IUserService`, `IOrderRepository` |
+| Method | PascalCase | `GetUserById()`, `CalculateTotal()` |
+| Property | PascalCase | `FirstName`, `IsActive` |
+| 公開欄位 | PascalCase | `MaxRetryCount` |
+| 私有欄位 | _camelCase | `_userRepository`, `_logger` |
+| 參數 | camelCase | `userId`, `orderItems` |
+| 區域變數 | camelCase | `currentUser`, `totalAmount` |
+| 常數 | PascalCase | `DefaultTimeout`, `MaxPageSize` |
+| Enum | PascalCase | `OrderStatus`, `UserRole` |
+| Enum 成員 | PascalCase | `Pending`, `Completed`, `Cancelled` |
 
 ### 1.2 命名原則
 
+```csharp
+// ✅ Good
+public bool IsActive { get; set; }           // Boolean 用 Is/Has/Can 前綴
+public bool HasPermission { get; set; }
+public bool CanEdit { get; set; }
+
+public User GetUserById(int id) { }          // 方法用動詞開頭
+public Order CreateOrder(OrderDto dto) { }
+
+public List<User> Users { get; set; }        // 集合用複數
+public IEnumerable<OrderItem> OrderItems { get; set; }
+
+private readonly IUserRepository _userRepository;  // 私有欄位用 _ 前綴
+
+// ❌ Bad
+public object Data { get; set; }             // 太模糊
+public void DoStuff() { }                    // 不夠具體
+public class Users { }                       // 類別不用複數
+private IUserRepository userRepository;      // 私有欄位缺少 _ 前綴
 ```
-✅ Good
-- isLoading, hasPermission, canEdit     // Boolean 用 is/has/can 前綴
-- getUserById, createOrder              // 函數用動詞開頭
-- userList, orderItems                  // 複數表示陣列
-- handleClick, onSubmit                 // 事件處理用 handle/on 前綴
 
-❌ Bad
-- data, info, temp                      // 太模糊
-- doStuff, processData                  // 不夠具體
-- UsersList                             // 類別不用複數
+### 1.3 檔案與專案結構
+
+```
+MySolution/
+├── src/
+│   ├── MyApp.Api/                    # Web API 專案
+│   │   ├── Controllers/
+│   │   ├── Middleware/
+│   │   ├── Filters/
+│   │   └── Program.cs
+│   ├── MyApp.Application/            # 應用層（Use Cases）
+│   │   ├── Services/
+│   │   ├── DTOs/
+│   │   ├── Interfaces/
+│   │   └── Validators/
+│   ├── MyApp.Domain/                 # 領域層（Entities）
+│   │   ├── Entities/
+│   │   ├── ValueObjects/
+│   │   ├── Enums/
+│   │   └── Exceptions/
+│   └── MyApp.Infrastructure/         # 基礎設施層
+│       ├── Data/
+│       │   ├── DbContext.cs
+│       │   ├── Repositories/
+│       │   └── Configurations/
+│       └── Services/
+├── tests/
+│   ├── MyApp.UnitTests/
+│   ├── MyApp.IntegrationTests/
+│   └── MyApp.E2ETests/
+└── MySolution.sln
 ```
 
-### 1.3 縮排與格式化
+### 1.4 Using 順序
 
-| 項目 | 規範 |
-|------|------|
-| 縮排 | 2 spaces（或依專案設定） |
-| 行寬 | 最大 100-120 字元 |
-| 分號 | 依專案統一（建議：TypeScript 用，Python 不用） |
-| 引號 | 依專案統一（建議：單引號） |
+```csharp
+// 1. System namespaces
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
-### 1.4 Import 順序
+// 2. Microsoft namespaces
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
-```typescript
-// 1. Node.js 內建模組
-import path from 'path';
-import fs from 'fs';
+// 3. Third-party packages
+using AutoMapper;
+using FluentValidation;
+using MediatR;
 
-// 2. 第三方套件
-import express from 'express';
-import { Injectable } from '@nestjs/common';
-
-// 3. 專案內部模組 - 絕對路徑
-import { UserService } from '@/services/UserService';
-import { User } from '@/types';
-
-// 4. 相對路徑
-import { helper } from './utils';
-import styles from './styles.module.css';
+// 4. Project namespaces
+using MyApp.Application.Services;
+using MyApp.Domain.Entities;
+using MyApp.Infrastructure.Data;
 ```
 
 ### 1.5 註解規範
 
-```typescript
+```csharp
+// ✅ Good - XML 文件註解（公開 API）
+/// <summary>
+/// 根據 ID 取得使用者資訊
+/// </summary>
+/// <param name="id">使用者 ID</param>
+/// <returns>使用者實體，若不存在則回傳 null</returns>
+/// <exception cref="ArgumentException">當 ID 小於等於 0 時拋出</exception>
+public async Task<User?> GetUserByIdAsync(int id)
+
 // ✅ Good - 解釋「為什麼」
-// 使用 setTimeout 避免 React 18 的 batching 問題
-setTimeout(() => setCount(count + 1), 0);
+// 使用 AsNoTracking 因為此查詢只用於顯示，不需要追蹤變更
+var users = await _context.Users.AsNoTracking().ToListAsync();
 
 // ✅ Good - 複雜邏輯的說明
-// Fisher-Yates shuffle algorithm
-for (let i = array.length - 1; i > 0; i--) { ... }
+// Fisher-Yates shuffle algorithm for randomizing order
+for (int i = array.Length - 1; i > 0; i--) { }
 
 // ❌ Bad - 解釋「是什麼」（程式碼本身已說明）
 // 設定 count 為 0
-const count = 0;
+var count = 0;
 
 // ❌ Bad - 過時的註解
 // TODO: 記得要修復這個 bug（2019 年寫的）
+```
+
+### 1.6 程式碼風格
+
+```csharp
+// ✅ Good - 使用 var 當型別明顯時
+var user = new User();
+var users = await _userRepository.GetAllAsync();
+
+// ✅ Good - 明確指定型別當不明顯時
+IEnumerable<User> filteredUsers = users.Where(u => u.IsActive);
+
+// ✅ Good - 使用 expression body 當方法簡單時
+public string FullName => $"{FirstName} {LastName}";
+public override string ToString() => $"User: {Email}";
+
+// ✅ Good - 使用 pattern matching
+if (result is User user)
+{
+    // use user
+}
+
+if (obj is not null)
+{
+    // use obj
+}
+
+// ✅ Good - 使用 null-conditional 和 null-coalescing
+var name = user?.Name ?? "Unknown";
+var count = list?.Count ?? 0;
+
+// ✅ Good - 集合初始化
+var users = new List<User>
+{
+    new User { Name = "Alice" },
+    new User { Name = "Bob" }
+};
+
+// ✅ Good - 使用 record 表示不可變資料
+public record UserDto(int Id, string Name, string Email);
 ```
 
 ---
@@ -161,101 +252,182 @@ Closes #123
 
 ## 3. 錯誤處理規範
 
-### 3.1 錯誤類型定義
+### 3.1 自訂例外類別
 
-```typescript
-// 定義自訂錯誤類別
-class AppError extends Error {
-  constructor(
-    public code: string,
-    public message: string,
-    public statusCode: number = 500,
-    public details?: unknown
-  ) {
-    super(message);
-    this.name = 'AppError';
-  }
-}
-
-// 常見錯誤類型
-class ValidationError extends AppError {
-  constructor(message: string, details?: unknown) {
-    super('VALIDATION_ERROR', message, 400, details);
-  }
-}
-
-class NotFoundError extends AppError {
-  constructor(resource: string) {
-    super('NOT_FOUND', `${resource} not found`, 404);
-  }
-}
-
-class UnauthorizedError extends AppError {
-  constructor(message = 'Unauthorized') {
-    super('UNAUTHORIZED', message, 401);
-  }
-}
-```
-
-### 3.2 錯誤處理原則
-
-```typescript
-// ✅ Good - 具體的錯誤處理
-try {
-  const user = await userService.findById(id);
-  if (!user) {
-    throw new NotFoundError('User');
-  }
-} catch (error) {
-  if (error instanceof NotFoundError) {
-    return res.status(404).json({ error: error.message });
-  }
-  // 未預期的錯誤，記錄並回傳通用訊息
-  logger.error('Unexpected error', { error, userId: id });
-  return res.status(500).json({ error: 'Internal server error' });
-}
-
-// ❌ Bad - 吞掉錯誤
-try {
-  await riskyOperation();
-} catch (error) {
-  // 什麼都不做
-}
-
-// ❌ Bad - 只用 console.log
-try {
-  await riskyOperation();
-} catch (error) {
-  console.log(error);
-}
-```
-
-### 3.3 錯誤訊息格式
-
-```typescript
-// API 錯誤回應格式
-interface ErrorResponse {
-  success: false;
-  error: {
-    code: string;        // 機器可讀的錯誤碼
-    message: string;     // 人類可讀的訊息
-    details?: unknown;   // 額外細節（如驗證錯誤的欄位）
-  };
-  timestamp: string;
-}
-
-// 範例
+```csharp
+// Base exception
+public abstract class AppException : Exception
 {
-  "success": false,
-  "error": {
-    "code": "VALIDATION_ERROR",
-    "message": "驗證失敗",
-    "details": {
-      "email": "電子郵件格式不正確",
-      "password": "密碼長度至少 8 個字元"
+    public string Code { get; }
+    public int StatusCode { get; }
+
+    protected AppException(string code, string message, int statusCode = 500)
+        : base(message)
+    {
+        Code = code;
+        StatusCode = statusCode;
     }
-  },
-  "timestamp": "2024-01-01T00:00:00.000Z"
+}
+
+// 常見例外類型
+public class ValidationException : AppException
+{
+    public IDictionary<string, string[]> Errors { get; }
+
+    public ValidationException(IDictionary<string, string[]> errors)
+        : base("VALIDATION_ERROR", "驗證失敗", 400)
+    {
+        Errors = errors;
+    }
+}
+
+public class NotFoundException : AppException
+{
+    public NotFoundException(string resource, object id)
+        : base("NOT_FOUND", $"{resource} with id '{id}' was not found", 404)
+    {
+    }
+}
+
+public class UnauthorizedException : AppException
+{
+    public UnauthorizedException(string message = "未授權的存取")
+        : base("UNAUTHORIZED", message, 401)
+    {
+    }
+}
+
+public class ForbiddenException : AppException
+{
+    public ForbiddenException(string message = "禁止存取")
+        : base("FORBIDDEN", message, 403)
+    {
+    }
+}
+
+public class ConflictException : AppException
+{
+    public ConflictException(string message)
+        : base("CONFLICT", message, 409)
+    {
+    }
+}
+```
+
+### 3.2 全域例外處理 Middleware
+
+```csharp
+public class ExceptionHandlingMiddleware
+{
+    private readonly RequestDelegate _next;
+    private readonly ILogger<ExceptionHandlingMiddleware> _logger;
+
+    public ExceptionHandlingMiddleware(
+        RequestDelegate next,
+        ILogger<ExceptionHandlingMiddleware> logger)
+    {
+        _next = next;
+        _logger = logger;
+    }
+
+    public async Task InvokeAsync(HttpContext context)
+    {
+        try
+        {
+            await _next(context);
+        }
+        catch (AppException ex)
+        {
+            _logger.LogWarning(ex, "Application exception: {Code}", ex.Code);
+            await HandleExceptionAsync(context, ex);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Unexpected exception occurred");
+            await HandleExceptionAsync(context, ex);
+        }
+    }
+
+    private static async Task HandleExceptionAsync(HttpContext context, Exception exception)
+    {
+        var response = exception switch
+        {
+            ValidationException ex => new ErrorResponse(
+                ex.Code, ex.Message, ex.StatusCode, ex.Errors),
+            AppException ex => new ErrorResponse(
+                ex.Code, ex.Message, ex.StatusCode),
+            _ => new ErrorResponse(
+                "INTERNAL_ERROR", "發生內部錯誤", 500)
+        };
+
+        context.Response.StatusCode = response.StatusCode;
+        context.Response.ContentType = "application/json";
+
+        await context.Response.WriteAsJsonAsync(response);
+    }
+}
+
+// 錯誤回應格式
+public record ErrorResponse(
+    string Code,
+    string Message,
+    int StatusCode,
+    object? Details = null
+)
+{
+    public bool Success => false;
+    public DateTime Timestamp => DateTime.UtcNow;
+}
+```
+
+### 3.3 錯誤處理原則
+
+```csharp
+// ✅ Good - 具體的錯誤處理
+public async Task<User> GetUserByIdAsync(int id)
+{
+    if (id <= 0)
+        throw new ArgumentException("ID must be greater than 0", nameof(id));
+
+    var user = await _userRepository.GetByIdAsync(id);
+
+    if (user is null)
+        throw new NotFoundException("User", id);
+
+    return user;
+}
+
+// ✅ Good - 使用 Result pattern（可選）
+public async Task<Result<User>> GetUserByIdAsync(int id)
+{
+    if (id <= 0)
+        return Result<User>.Failure("ID must be greater than 0");
+
+    var user = await _userRepository.GetByIdAsync(id);
+
+    return user is null
+        ? Result<User>.Failure($"User {id} not found")
+        : Result<User>.Success(user);
+}
+
+// ❌ Bad - 吞掉例外
+try
+{
+    await RiskyOperationAsync();
+}
+catch (Exception)
+{
+    // 什麼都不做
+}
+
+// ❌ Bad - 只用 Console.WriteLine
+try
+{
+    await RiskyOperationAsync();
+}
+catch (Exception ex)
+{
+    Console.WriteLine(ex.Message);
 }
 ```
 
@@ -267,50 +439,119 @@ interface ErrorResponse {
 
 | 等級 | 用途 | 範例 |
 |------|------|------|
-| ERROR | 錯誤，需要立即關注 | 資料庫連線失敗、未處理的例外 |
-| WARN | 警告，可能的問題 | 快取未命中、重試操作 |
-| INFO | 重要資訊 | 服務啟動、請求完成 |
-| DEBUG | 除錯資訊 | 變數值、執行流程 |
-| TRACE | 詳細追蹤 | 進入/離開函數 |
+| Critical | 系統崩潰 | 資料庫連線完全失敗、應用程式無法啟動 |
+| Error | 錯誤，需要立即關注 | 未處理的例外、重要操作失敗 |
+| Warning | 警告，可能的問題 | 快取未命中、重試操作、效能下降 |
+| Information | 重要資訊 | 服務啟動、請求完成、重要業務事件 |
+| Debug | 除錯資訊 | 變數值、執行流程 |
+| Trace | 詳細追蹤 | 進入/離開方法 |
 
-### 4.2 日誌格式
+### 4.2 結構化日誌
 
-```typescript
-// 結構化日誌
-logger.info('User login successful', {
-  userId: user.id,
-  email: user.email,
-  ip: req.ip,
-  userAgent: req.headers['user-agent']
-});
-
-// 輸出格式
+```csharp
+public class UserService
 {
-  "level": "info",
-  "message": "User login successful",
-  "userId": "123",
-  "email": "user@example.com",
-  "ip": "192.168.1.1",
-  "timestamp": "2024-01-01T00:00:00.000Z"
+    private readonly ILogger<UserService> _logger;
+
+    public UserService(ILogger<UserService> logger)
+    {
+        _logger = logger;
+    }
+
+    public async Task<User> CreateUserAsync(CreateUserDto dto)
+    {
+        _logger.LogInformation(
+            "Creating user with email {Email}",
+            MaskEmail(dto.Email));
+
+        try
+        {
+            var user = new User { Email = dto.Email, Name = dto.Name };
+            await _repository.AddAsync(user);
+
+            _logger.LogInformation(
+                "User created successfully. UserId: {UserId}, Email: {Email}",
+                user.Id,
+                MaskEmail(user.Email));
+
+            return user;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex,
+                "Failed to create user. Email: {Email}",
+                MaskEmail(dto.Email));
+            throw;
+        }
+    }
+
+    private static string MaskEmail(string email)
+    {
+        var parts = email.Split('@');
+        if (parts.Length != 2) return "***";
+        var name = parts[0];
+        var masked = name.Length > 2
+            ? $"{name[0]}***{name[^1]}"
+            : "***";
+        return $"{masked}@{parts[1]}";
+    }
 }
 ```
 
-### 4.3 敏感資訊處理
+### 4.3 使用 LoggerMessage 提升效能
 
-```typescript
+```csharp
+public static partial class LogMessages
+{
+    [LoggerMessage(
+        EventId = 1001,
+        Level = LogLevel.Information,
+        Message = "User {UserId} logged in from {IpAddress}")]
+    public static partial void UserLoggedIn(
+        ILogger logger, int userId, string ipAddress);
+
+    [LoggerMessage(
+        EventId = 1002,
+        Level = LogLevel.Warning,
+        Message = "Failed login attempt for {Email} from {IpAddress}")]
+    public static partial void FailedLoginAttempt(
+        ILogger logger, string email, string ipAddress);
+
+    [LoggerMessage(
+        EventId = 2001,
+        Level = LogLevel.Error,
+        Message = "Order {OrderId} processing failed")]
+    public static partial void OrderProcessingFailed(
+        ILogger logger, int orderId, Exception ex);
+}
+
+// 使用方式
+LogMessages.UserLoggedIn(_logger, user.Id, ipAddress);
+```
+
+### 4.4 敏感資訊處理
+
+```csharp
 // ❌ Bad - 記錄敏感資訊
-logger.info('User login', { email, password });
+_logger.LogInformation("User login: {Email}, Password: {Password}", email, password);
 
 // ✅ Good - 遮蔽敏感資訊
-logger.info('User login', {
-  email: maskEmail(email),  // u***@example.com
-  password: '[REDACTED]'
-});
+_logger.LogInformation("User login: {Email}", MaskEmail(email));
 
-// 不應記錄的資訊
+// 不應記錄的資訊：
 // - 密碼、API Key、Token
 // - 信用卡號、身分證字號
 // - 完整的個資（可記錄部分遮蔽版本）
+
+// 使用 [LogProperties] 自動排除敏感欄位
+public class AuditLog
+{
+    public int UserId { get; set; }
+    public string Action { get; set; }
+
+    [LogPropertyIgnore]
+    public string SensitiveData { get; set; }
+}
 ```
 
 ---
@@ -319,136 +560,395 @@ logger.info('User login', {
 
 ### 5.1 輸入驗證
 
-```typescript
-// ✅ Good - 使用驗證庫
-import { z } from 'zod';
+```csharp
+// ✅ Good - 使用 FluentValidation
+public class CreateUserDtoValidator : AbstractValidator<CreateUserDto>
+{
+    public CreateUserDtoValidator()
+    {
+        RuleFor(x => x.Email)
+            .NotEmpty().WithMessage("Email 為必填")
+            .EmailAddress().WithMessage("Email 格式不正確")
+            .MaximumLength(255);
 
-const CreateUserSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(8).max(100),
-  name: z.string().min(1).max(50)
-});
+        RuleFor(x => x.Password)
+            .NotEmpty().WithMessage("密碼為必填")
+            .MinimumLength(8).WithMessage("密碼長度至少 8 個字元")
+            .MaximumLength(100)
+            .Matches("[A-Z]").WithMessage("密碼必須包含大寫字母")
+            .Matches("[a-z]").WithMessage("密碼必須包含小寫字母")
+            .Matches("[0-9]").WithMessage("密碼必須包含數字");
 
-// 在 Controller 層驗證
-const result = CreateUserSchema.safeParse(req.body);
-if (!result.success) {
-  throw new ValidationError('Invalid input', result.error);
+        RuleFor(x => x.Name)
+            .NotEmpty()
+            .MaximumLength(50);
+    }
 }
 
-// ❌ Bad - 直接使用未驗證的輸入
-const { email, password } = req.body;
-await db.query(`SELECT * FROM users WHERE email = '${email}'`); // SQL Injection!
+// 在 Controller 使用
+[HttpPost]
+public async Task<ActionResult<UserDto>> CreateUser(
+    [FromBody] CreateUserDto dto,
+    [FromServices] IValidator<CreateUserDto> validator)
+{
+    var validationResult = await validator.ValidateAsync(dto);
+    if (!validationResult.IsValid)
+    {
+        throw new ValidationException(
+            validationResult.Errors
+                .GroupBy(e => e.PropertyName)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.Select(e => e.ErrorMessage).ToArray()));
+    }
+
+    // proceed with creation
+}
 ```
 
-### 5.2 常見漏洞防護
+### 5.2 SQL Injection 防護
 
-| 漏洞 | 防護措施 |
-|------|----------|
-| SQL Injection | 使用 ORM 或 Prepared Statements |
-| XSS | 輸出編碼、Content Security Policy |
-| CSRF | CSRF Token、SameSite Cookie |
-| 敏感資料外洩 | 加密儲存、HTTPS、適當的存取控制 |
+```csharp
+// ❌ Bad - SQL Injection 風險
+var sql = $"SELECT * FROM Users WHERE Email = '{email}'";
+
+// ✅ Good - 使用參數化查詢
+var sql = "SELECT * FROM Users WHERE Email = @Email";
+await connection.QueryAsync<User>(sql, new { Email = email });
+
+// ✅ Good - 使用 Entity Framework Core
+var user = await _context.Users
+    .Where(u => u.Email == email)
+    .FirstOrDefaultAsync();
+```
 
 ### 5.3 認證與授權
 
-```typescript
-// 密碼處理
-import bcrypt from 'bcrypt';
+```csharp
+// 密碼處理 - 使用 ASP.NET Core Identity 或 BCrypt
+public class PasswordHasher
+{
+    private const int WorkFactor = 12;
 
-// 儲存密碼
-const hashedPassword = await bcrypt.hash(password, 12);
+    public string HashPassword(string password)
+    {
+        return BCrypt.Net.BCrypt.HashPassword(password, WorkFactor);
+    }
 
-// 驗證密碼
-const isValid = await bcrypt.compare(password, hashedPassword);
+    public bool VerifyPassword(string password, string hash)
+    {
+        return BCrypt.Net.BCrypt.Verify(password, hash);
+    }
+}
 
-// JWT 最佳實踐
-const token = jwt.sign(
-  { userId: user.id, role: user.role },
-  process.env.JWT_SECRET,
-  {
-    expiresIn: '15m',      // 短期有效
-    algorithm: 'HS256'
-  }
-);
+// JWT 設定
+public static class JwtConfiguration
+{
+    public static IServiceCollection AddJwtAuthentication(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        var jwtSettings = configuration.GetSection("Jwt").Get<JwtSettings>();
+
+        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+            .AddJwtBearer(options =>
+            {
+                options.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidateAudience = true,
+                    ValidateLifetime = true,
+                    ValidateIssuerSigningKey = true,
+                    ValidIssuer = jwtSettings.Issuer,
+                    ValidAudience = jwtSettings.Audience,
+                    IssuerSigningKey = new SymmetricSecurityKey(
+                        Encoding.UTF8.GetBytes(jwtSettings.SecretKey)),
+                    ClockSkew = TimeSpan.Zero
+                };
+            });
+
+        return services;
+    }
+}
+
+// 產生 JWT Token
+public string GenerateToken(User user)
+{
+    var claims = new[]
+    {
+        new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
+        new Claim(ClaimTypes.Email, user.Email),
+        new Claim(ClaimTypes.Role, user.Role.ToString())
+    };
+
+    var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtSettings.SecretKey));
+    var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+    var token = new JwtSecurityToken(
+        issuer: _jwtSettings.Issuer,
+        audience: _jwtSettings.Audience,
+        claims: claims,
+        expires: DateTime.UtcNow.AddMinutes(15),  // 短期有效
+        signingCredentials: credentials);
+
+    return new JwtSecurityTokenHandler().WriteToken(token);
+}
 ```
 
 ### 5.4 敏感資料處理
 
-```typescript
-// 環境變數
-// ✅ Good
-const apiKey = process.env.API_KEY;
+```csharp
+// ✅ Good - 從環境變數或 Secret Manager 讀取
+var connectionString = configuration.GetConnectionString("DefaultConnection");
+var apiKey = configuration["ExternalApi:ApiKey"];
 
-// ❌ Bad
-const apiKey = 'sk-1234567890abcdef';  // 不要硬編碼
+// ❌ Bad - 硬編碼密鑰
+var apiKey = "sk-1234567890abcdef";  // 不要這樣做！
 
-// .env 檔案不應提交到 Git
+// appsettings.json - 不要放敏感資訊
+// 使用 User Secrets (開發) 或 Azure Key Vault (生產)
+
 // .gitignore
-.env
-.env.local
-*.pem
+appsettings.Development.json
+appsettings.Local.json
+*.pfx
 *.key
+```
+
+### 5.5 CORS 設定
+
+```csharp
+// Program.cs
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowSpecificOrigins", policy =>
+    {
+        policy.WithOrigins(
+                "https://myapp.com",
+                "https://www.myapp.com")
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .AllowCredentials();
+    });
+});
+
+// ❌ Bad - 允許所有來源
+policy.AllowAnyOrigin();  // 不要在生產環境使用
 ```
 
 ---
 
 ## 6. 測試規範
 
-### 6.1 測試命名規範
+### 6.1 測試專案結構
 
-```typescript
-// 格式: should <expected behavior> when <condition>
-describe('UserService', () => {
-  describe('createUser', () => {
-    it('should create a new user when valid data is provided', () => {});
-    it('should throw ValidationError when email is invalid', () => {});
-    it('should throw ConflictError when email already exists', () => {});
-  });
-});
+```
+tests/
+├── MyApp.UnitTests/
+│   ├── Services/
+│   │   └── UserServiceTests.cs
+│   ├── Validators/
+│   │   └── CreateUserDtoValidatorTests.cs
+│   └── Helpers/
+│       └── TestDataBuilder.cs
+├── MyApp.IntegrationTests/
+│   ├── Controllers/
+│   │   └── UsersControllerTests.cs
+│   ├── Fixtures/
+│   │   └── WebApplicationFixture.cs
+│   └── appsettings.Testing.json
+└── MyApp.E2ETests/
 ```
 
-### 6.2 測試結構 (AAA Pattern)
+### 6.2 測試命名規範
 
-```typescript
-it('should return user when valid id is provided', async () => {
-  // Arrange - 準備測試資料
-  const userId = '123';
-  const mockUser = { id: userId, name: 'Test User' };
-  userRepository.findById.mockResolvedValue(mockUser);
+```csharp
+// 格式: MethodName_StateUnderTest_ExpectedBehavior
+public class UserServiceTests
+{
+    [Fact]
+    public async Task GetUserByIdAsync_WhenUserExists_ReturnsUser()
+    {
+    }
 
-  // Act - 執行被測試的功能
-  const result = await userService.getUserById(userId);
+    [Fact]
+    public async Task GetUserByIdAsync_WhenUserNotFound_ThrowsNotFoundException()
+    {
+    }
 
-  // Assert - 驗證結果
-  expect(result).toEqual(mockUser);
-  expect(userRepository.findById).toHaveBeenCalledWith(userId);
-});
+    [Fact]
+    public async Task CreateUserAsync_WhenEmailAlreadyExists_ThrowsConflictException()
+    {
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public async Task GetUserByIdAsync_WhenIdIsInvalid_ThrowsArgumentException(int invalidId)
+    {
+    }
+}
 ```
 
-### 6.3 Mock 使用原則
+### 6.3 測試結構 (AAA Pattern)
 
-```typescript
+```csharp
+public class UserServiceTests
+{
+    private readonly IUserRepository _userRepository;
+    private readonly ILogger<UserService> _logger;
+    private readonly UserService _sut; // System Under Test
+
+    public UserServiceTests()
+    {
+        _userRepository = Substitute.For<IUserRepository>();
+        _logger = Substitute.For<ILogger<UserService>>();
+        _sut = new UserService(_userRepository, _logger);
+    }
+
+    [Fact]
+    public async Task GetUserByIdAsync_WhenUserExists_ReturnsUser()
+    {
+        // Arrange
+        var userId = 1;
+        var expectedUser = new User { Id = userId, Name = "Test User", Email = "test@example.com" };
+
+        _userRepository
+            .GetByIdAsync(userId)
+            .Returns(expectedUser);
+
+        // Act
+        var result = await _sut.GetUserByIdAsync(userId);
+
+        // Assert
+        result.Should().NotBeNull();
+        result.Should().BeEquivalentTo(expectedUser);
+        await _userRepository.Received(1).GetByIdAsync(userId);
+    }
+
+    [Fact]
+    public async Task GetUserByIdAsync_WhenUserNotFound_ThrowsNotFoundException()
+    {
+        // Arrange
+        var userId = 999;
+        _userRepository
+            .GetByIdAsync(userId)
+            .Returns((User?)null);
+
+        // Act
+        Func<Task> act = async () => await _sut.GetUserByIdAsync(userId);
+
+        // Assert
+        await act.Should().ThrowAsync<NotFoundException>()
+            .WithMessage($"*{userId}*");
+    }
+}
+```
+
+### 6.4 Integration Test with WebApplicationFactory
+
+```csharp
+public class UsersControllerTests : IClassFixture<WebApplicationFactory<Program>>
+{
+    private readonly HttpClient _client;
+    private readonly WebApplicationFactory<Program> _factory;
+
+    public UsersControllerTests(WebApplicationFactory<Program> factory)
+    {
+        _factory = factory.WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureServices(services =>
+            {
+                // Replace real database with in-memory
+                var descriptor = services.SingleOrDefault(
+                    d => d.ServiceType == typeof(DbContextOptions<AppDbContext>));
+
+                if (descriptor != null)
+                    services.Remove(descriptor);
+
+                services.AddDbContext<AppDbContext>(options =>
+                    options.UseInMemoryDatabase("TestDb"));
+            });
+        });
+
+        _client = _factory.CreateClient();
+    }
+
+    [Fact]
+    public async Task GetUsers_ReturnsSuccessAndCorrectContentType()
+    {
+        // Act
+        var response = await _client.GetAsync("/api/users");
+
+        // Assert
+        response.EnsureSuccessStatusCode();
+        response.Content.Headers.ContentType?.ToString()
+            .Should().Be("application/json; charset=utf-8");
+    }
+
+    [Fact]
+    public async Task CreateUser_WithValidData_ReturnsCreatedUser()
+    {
+        // Arrange
+        var newUser = new { Email = "test@example.com", Name = "Test", Password = "Password123!" };
+        var content = new StringContent(
+            JsonSerializer.Serialize(newUser),
+            Encoding.UTF8,
+            "application/json");
+
+        // Act
+        var response = await _client.PostAsync("/api/users", content);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+    }
+}
+```
+
+### 6.5 Mock 使用原則 (NSubstitute)
+
+```csharp
 // ✅ Good - Mock 外部依賴
-jest.mock('./services/emailService');
-jest.mock('./repositories/userRepository');
+private readonly IUserRepository _userRepository = Substitute.For<IUserRepository>();
+private readonly ILogger<UserService> _logger = Substitute.For<ILogger<UserService>>();
+private readonly IEmailService _emailService = Substitute.For<IEmailService>();
 
-// ✅ Good - Mock 網路請求
-import nock from 'nock';
-nock('https://api.example.com')
-  .get('/users/123')
-  .reply(200, { id: '123', name: 'Test' });
+// ✅ Good - 設定回傳值
+_userRepository.GetByIdAsync(1).Returns(expectedUser);
+_userRepository.GetByIdAsync(Arg.Any<int>()).Returns(expectedUser);
 
-// ❌ Bad - 過度 Mock，失去測試意義
-// 不要 mock 被測試的模組本身
+// ✅ Good - 設定非同步回傳
+_userRepository.GetAllAsync().Returns(Task.FromResult(userList));
+
+// ✅ Good - 設定例外
+_userRepository.GetByIdAsync(999).Throws(new NotFoundException("User", 999));
+
+// ✅ Good - 驗證呼叫
+await _userRepository.Received(1).GetByIdAsync(1);           // 驗證呼叫 1 次
+await _userRepository.DidNotReceive().DeleteAsync(Arg.Any<int>()); // 驗證沒有呼叫
+
+// ✅ Good - Mock HttpClient (使用 NSubstitute.Extensions)
+var httpMessageHandler = Substitute.ForPartsOf<MockHttpMessageHandler>();
+httpMessageHandler.MockSend(Arg.Any<HttpRequestMessage>(), Arg.Any<CancellationToken>())
+    .Returns(new HttpResponseMessage
+    {
+        StatusCode = HttpStatusCode.OK,
+        Content = new StringContent("{\"data\": \"test\"}")
+    });
+var httpClient = new HttpClient(httpMessageHandler);
+
+// ❌ Bad - 過度 Mock
+// 不要 mock 被測試的類別本身
+// 不要 mock POCO / DTO / Record
 ```
 
-### 6.4 測試覆蓋率要求
+### 6.6 測試覆蓋率要求
 
 | 類型 | 最低覆蓋率 |
 |------|------------|
-| 核心業務邏輯 | 90% |
-| 工具函數 | 80% |
-| API 端點 | 80% |
+| 核心業務邏輯 (Services) | 90% |
+| 工具類別 (Helpers/Extensions) | 80% |
+| API Controllers | 80% |
 | 整體專案 | 70% |
 
 ---
@@ -482,14 +982,15 @@ nock('https://api.example.com')
 ## Testing
 <!-- 描述如何測試這些變更 -->
 - [ ] Unit tests added/updated
+- [ ] Integration tests added/updated
 - [ ] Manual testing performed
 
 ## Checklist
 - [ ] Code follows project style guidelines
 - [ ] Self-reviewed the code
-- [ ] Commented complex logic
-- [ ] Updated documentation if needed
-- [ ] No console.log or debug code left
+- [ ] XML documentation added for public APIs
+- [ ] No warnings from build
+- [ ] All tests passing
 ```
 
 ### 7.3 Code Review 檢查清單
@@ -497,11 +998,12 @@ nock('https://api.example.com')
 **Reviewer 應檢查**:
 
 - [ ] **功能正確性**: 程式碼是否達成 PR 描述的目標
-- [ ] **程式碼品質**: 是否遵循專案規範、是否易讀
-- [ ] **安全性**: 是否有安全漏洞
-- [ ] **效能**: 是否有明顯的效能問題
+- [ ] **程式碼品質**: 是否遵循 C# 命名規範和專案規範
+- [ ] **安全性**: 是否有 SQL Injection、XSS 等安全漏洞
+- [ ] **效能**: 是否有明顯的效能問題（N+1 查詢、不必要的記憶體配置）
 - [ ] **測試**: 是否有適當的測試覆蓋
-- [ ] **邊界情況**: 是否處理了錯誤和邊界情況
+- [ ] **例外處理**: 是否正確處理錯誤和邊界情況
+- [ ] **非同步**: async/await 使用是否正確
 
 **Review 回饋分類**:
 | 標籤 | 說明 |
@@ -517,4 +1019,4 @@ nock('https://api.example.com')
 
 | 日期 | 版本 | 變更內容 | 作者 |
 |------|------|----------|------|
-| [日期] | v1.0 | 初版建立 | [作者] |
+| [日期] | v1.0 | 初版建立 (C# / .NET Core) | [作者] |
